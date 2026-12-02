@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>סריקת שובר</title>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{ --blue:#004e9d; --sky:#3d82cd; --yellow:#ffde59; --ink:#0d1b2a; --muted:#5b6b80;
+         --ok:#1e8e4e; --bad:#c62828; --warn:#d98a00; --bg:#f3f6fb; }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:'Heebo',sans-serif; min-height:100vh;}
+  main{max-width:480px; margin:0 auto; padding:20px 16px 40px; display:flex; flex-direction:column; gap:16px;}
+  header{background:var(--blue); color:#fff; border-radius:18px; padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  header h1{margin:0; font-size:20px; font-weight:900;}
+  #count{margin:0; background:var(--yellow); color:var(--blue); font-weight:900; border-radius:999px; padding:4px 12px; font-size:15px; white-space:nowrap;}
+  .card{background:#fff; border-radius:18px; padding:20px; box-shadow:0 4px 18px rgba(0,40,90,.08);}
+  .card p{margin:0 0 10px; line-height:1.6;}
+  label{display:block; font-weight:700; margin-bottom:8px;}
+  input{width:100%; font:inherit; font-size:22px; padding:12px 14px; border:2px solid #c8d3e3; border-radius:12px; text-align:center; letter-spacing:.12em; direction:ltr;}
+  input:focus{outline:none; border-color:var(--sky);}
+  button{width:100%; margin-top:12px; font:inherit; font-size:18px; font-weight:900; padding:14px; border:none; border-radius:12px; background:var(--blue); color:#fff; cursor:pointer;}
+  button.secondary{background:#e3ebf6; color:var(--blue);}
+  .err{color:var(--bad); font-weight:700; min-height:1.2em; margin-top:10px !important;}
+  .badge{border-radius:18px; padding:26px 18px; text-align:center; color:#fff;}
+  .badge .big{font-size:30px; font-weight:900; line-height:1.25; margin:0 0 6px;}
+  .badge .sub{font-size:16px; margin:0; opacity:.95;}
+  .badge.ok{background:var(--ok);} .badge.bad{background:var(--bad);} .badge.warn{background:var(--warn);} .badge.wait{background:var(--sky);}
+  .code{font-size:26px; font-weight:900; letter-spacing:.14em; direction:ltr; text-align:center; margin:10px 0 0;}
+  .hint{color:var(--muted); font-size:14px;}
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>שוברי המבורגר 🍔</h1><p id="count" hidden></p></header>
+
+  <section class="card" id="login" hidden>
+    <p><b>הדף הזה למדריכים בלבד.</b></p>
+    <label for="pin">קוד מדריכים</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <button id="pinBtn">כניסה</button>
+    <p class="err" id="pinErr"></p>
+  </section>
+
+  <section id="result" hidden>
+    <div class="badge wait" id="badge"><p class="big" id="big">בודק…</p><p class="sub" id="sub"></p></div>
+    <p class="code" id="codeShown"></p>
+  </section>
+
+  <section class="card" id="manual" hidden>
+    <label for="manualCode">הקלדת קוד ידנית</label>
+    <input id="manualCode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-DEF">
+    <button class="secondary" id="manualBtn">בדיקה</button>
+    <p class="hint" style="margin-top:12px">לסריקה הבאה: פותחים את המצלמה של הטלפון וסורקים את ה-QR של הנער/ה.</p>
+  </section>
+</main>
+
+<script>
+const START_CODE = (new URLSearchParams(location.search).get('v') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const API = 'https://script.google.com/macros/s/AKfycbw5iJZODBREeKNrQMWQ_qtVJVOiyUX_NkOOur80SfCfp9HJyUQobsoHrNEBxH6QzEclAA/exec';
+// fetch without cookies: works on phones signed into several Google accounts, where google.script.run fails.
+function server(fn, args){
+  return fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args}) })
+    .then(r => r.json())
+    .then(r => { if(!r.ok) throw new Error('server'); return r.result; });
+}
+const $ = id => document.getElementById(id);
+let pin = null;
+try { pin = localStorage.getItem('staffPin'); } catch(e) {}
+
+function show(id, on){ $(id).hidden = !on; }
+function fmt(c){ return c && c.length === 6 ? c.slice(0,3) + '-' + c.slice(3) : (c || ''); }
+function setCount(r){ if(r && r.max){ $('count').textContent = 'חולקו ' + r.count + '/' + r.max; show('count', true); } }
+
+// Codes this phone gave a voucher for, to tell "I just scanned it again" from "someone else used it".
+function mine(){ try { return JSON.parse(localStorage.getItem('myRedeemed') || '{}'); } catch(e) { return {}; } }
+function remember(code){ try { const m = mine(); m[code] = Date.now(); localStorage.setItem('myRedeemed', JSON.stringify(m)); } catch(e) {} }
+
+function badge(kind, big, sub, code){
+  show('result', true);
+  $('badge').className = 'badge ' + kind;
+  $('big').textContent = big;
+  $('sub').textContent = sub || '';
+  $('codeShown').textContent = fmt(code);
+}
+
+function askPin(msg){
+  show('login', true); show('manual', false);
+  $('pinErr').textContent = msg || '';
+  setTimeout(() => $('pin').focus(), 50);
+}
+
+function handle(r){
+  setCount(r);
+  switch(r.status){
+    case 'ok': remember(r.code); badge('ok', 'קוד תקין: לתת שובר ✓', 'השובר נרשם עכשיו', r.code); break;
+    case 'used': {
+      const t = mine()[r.code];
+      if (t && Date.now() - t < 15*60*1000) badge('warn', 'סרקת את הקוד הזה כבר', 'לפני ' + Math.max(1, Math.round((Date.now()-t)/60000)) + ' דק׳. אם כבר נתת שובר, הכול בסדר.', r.code);
+      else badge('bad', 'הקוד כבר נוצל ✗', 'לא לתת שובר. נוצל ב-' + r.when, r.code);
+      break;
+    }
+    case 'full': badge('bad', 'כל ' + r.max + ' השוברים חולקו', 'לא נשארו שוברים', r.code); break;
+    case 'invalid': badge('bad', 'הקוד לא תקין ✗', 'כדאי לבדוק שהקוד הוקלד נכון', r.code); break;
+    case 'badpin': try { localStorage.removeItem('staffPin'); } catch(e) {} pin = null; askPin('קוד המדריכים לא נכון'); return;
+    case 'locked': badge('bad', 'יותר מדי ניסיונות', 'לנסות שוב בעוד 10 דקות'); break;
+    case 'nopin': badge('bad', 'המערכת עוד לא הוגדרה', 'צריך להגדיר קוד מדריכים'); break;
+  }
+  show('manual', true);
+}
+
+function fail(){ badge('bad', 'אין חיבור', 'בודקים קליטה ומנסים שוב'); show('manual', true); }
+
+function check(code){
+  badge('wait', 'בודק…', '', code);
+  server('redeem', [code, pin]).then(handle, fail);
+}
+
+$('pinBtn').onclick = () => {
+  const p = $('pin').value.trim();
+  if(!p) return;
+  $('pinBtn').disabled = true; $('pinErr').textContent = '';
+  server('staffLogin', [p])
+    .then(r => {
+      $('pinBtn').disabled = false;
+      if(r.status === 'ok'){
+        pin = p; try { localStorage.setItem('staffPin', p); } catch(e) {}
+        show('login', false); setCount(r);
+        if(START_CODE) check(START_CODE); else show('manual', true);
+      } else if(r.status === 'locked') askPin('יותר מדי ניסיונות. לנסות שוב בעוד 10 דקות');
+      else if(r.status === 'nopin') askPin('המערכת עוד לא הוגדרה');
+      else askPin('קוד המדריכים לא נכון');
+    }, () => { $('pinBtn').disabled = false; askPin('אין חיבור. לנסות שוב'); });
+};
+$('pin').addEventListener('keydown', e => { if(e.key === 'Enter') $('pinBtn').click(); });
+$('manualBtn').onclick = () => {
+  const c = $('manualCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(c){ $('manualCode').value = ''; check(c); }
+};
+$('manualCode').addEventListener('keydown', e => { if(e.key === 'Enter') $('manualBtn').click(); });
+
+if(!pin) askPin();
+else if(START_CODE) check(START_CODE);
+else show('manual', true);
+</script>
+</body>
+</html>

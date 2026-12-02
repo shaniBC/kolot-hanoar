@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>קולות הנוער</title>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Assistant:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night-deep:#0B1524; --night:#152238; --card:#1D2E4C; --card-hi:#25395C;
+    --ember:#2FB6C4; --ember-light:#5FD3DE; --ember-glow:#AEEFF2;
+    --cream:#F5EFE4; --muted:#93A0BE; --muted-dim:#5E6C8C; --line:#2C3E60;
+    --good:#7FBF8E; --bad:#D97070;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(ellipse at 50% -10%, #24365a 0%, var(--night-deep) 55%), var(--night-deep);
+    color:var(--cream); font-family:'Assistant', sans-serif; min-height:100vh;
+    -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+  }
+  #root{ min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px 16px 40px; }
+  .sky{ position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+  .star{ position:absolute; background:var(--cream); border-radius:50%; opacity:0.5; animation:twinkle 4s ease-in-out infinite; }
+  @keyframes twinkle{ 0%,100%{opacity:.15} 50%{opacity:.7} }
+  @media (prefers-reduced-motion: reduce){ .star{animation:none; opacity:.3;} .card{animation:none;} }
+  .wrap{ position:relative; z-index:1; width:100%; max-width:560px; display:flex; flex-direction:column; min-height:calc(100vh - 64px); }
+  .progress-shell{ display:flex; align-items:center; justify-content:center; gap:6px; padding:6px 0 28px; flex-wrap:wrap; }
+  .ember-dot{ width:8px; height:8px; border-radius:50%; background:var(--muted-dim); transition:all .4s ease; flex:none; }
+  .ember-dot.lit{ background:var(--ember); box-shadow:0 0 8px 2px rgba(47,182,196,.7); }
+  .ember-dot.current{ width:11px; height:11px; background:var(--ember-glow); box-shadow:0 0 12px 4px rgba(174,239,242,.85); }
+  .top-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .back-btn{ background:none; border:none; color:var(--muted); font-family:'Assistant'; font-size:15px; cursor:pointer; padding:8px; display:flex; align-items:center; gap:4px; opacity:.8; }
+  .back-btn:hover{ opacity:1; color:var(--cream); }
+  .back-btn:disabled{ visibility:hidden; }
+  .stage{ flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .card{ animation:rise .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes rise{ from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);} }
+  .eyebrow{ font-size:13px; letter-spacing:.04em; color:var(--ember-light); font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .eyebrow .flame{ font-size:14px; }
+  h1.question{ font-family:'Frank Ruhl Libre', serif; font-weight:700; font-size:clamp(24px, 5.4vw, 32px); line-height:1.35; margin:0 0 28px; color:var(--cream); }
+  .scale-row{ display:flex; gap:8px; justify-content:space-between; margin-bottom:10px; }
+  .scale-btn{ flex:1; aspect-ratio:1/1; border-radius:16px; border:1.5px solid var(--line); background:var(--card); color:var(--cream); font-family:'Assistant'; font-weight:700; font-size:19px; cursor:pointer; transition:all .18s ease; display:flex; align-items:center; justify-content:center; }
+  .scale-btn:hover{ border-color:var(--ember-light); transform:translateY(-2px); }
+  .scale-btn.selected{ background:linear-gradient(160deg, var(--ember-light), var(--ember)); border-color:var(--ember); color:#0B2A3D; box-shadow:0 6px 20px -6px rgba(47,182,196,.55); transform:translateY(-2px) scale(1.04); }
+  .scale-labels{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:30px; padding:0 2px; }
+  .scale-labels span{ max-width:42%; line-height:1.4; }
+  .scale-labels span:last-child{ text-align:left; }
+  .scale-labels span:first-child{ text-align:right; }
+  .nudge-banner{ display:flex; align-items:flex-start; gap:10px; background:rgba(47,182,196,0.12); border:1px solid rgba(95,211,222,0.35); border-radius:14px; padding:14px 16px; margin-top:2px; margin-bottom:22px; font-size:13.5px; line-height:1.6; color:var(--cream); opacity:0; transform:translateY(-6px); transition:all .35s ease; }
+  .nudge-banner.show{ opacity:1; transform:translateY(0); }
+  .nudge-icon{ font-size:16px; flex:none; margin-top:1px; }
+  .yesno-row{ display:flex; gap:14px; margin-bottom:30px; }
+  .yn-btn{ flex:1; padding:22px 12px; border-radius:16px; border:1.5px solid var(--line); background:var(--card); color:var(--cream); font-family:'Assistant'; font-weight:700; font-size:18px; cursor:pointer; transition:all .18s ease; }
+  .yn-btn:hover{ border-color:var(--ember-light); transform:translateY(-2px); }
+  .yn-btn.selected{ background:linear-gradient(160deg, var(--ember-light), var(--ember)); border-color:var(--ember); color:#0B2A3D; box-shadow:0 6px 20px -6px rgba(47,182,196,.55); }
+  .next-btn{ width:100%; padding:17px; border-radius:14px; border:none; background:linear-gradient(160deg, var(--ember-light), var(--ember)); color:#0B2A3D; font-family:'Assistant'; font-weight:800; font-size:17px; cursor:pointer; transition:all .18s ease; box-shadow:0 8px 24px -8px rgba(47,182,196,.5); }
+  .next-btn:disabled{ opacity:.35; cursor:not-allowed; box-shadow:none; }
+  .next-btn:not(:disabled):hover{ filter:brightness(1.06); transform:translateY(-1px); }
+  .choice-grid{ display:flex; flex-direction:column; gap:10px; margin-bottom:30px; }
+  .choice-grid.cols2{ display:grid; grid-template-columns:1fr 1fr; }
+  .choice-btn{ padding:15px 16px; border-radius:14px; border:1.5px solid var(--line); background:var(--card); color:var(--cream); font-family:'Assistant'; font-weight:600; font-size:15.5px; cursor:pointer; text-align:right; transition:all .15s ease; }
+  .choice-btn:hover{ border-color:var(--ember-light); }
+  .choice-btn.selected{ background:linear-gradient(160deg, var(--ember-light), var(--ember)); border-color:var(--ember); color:#0B2A3D; }
+  .text-input{ width:100%; padding:14px 16px; border-radius:12px; border:1.5px solid var(--line); background:var(--night); color:var(--cream); font-size:17px; font-family:'Assistant'; margin-bottom:14px; }
+  .hero-flame{ font-size:52px; text-align:center; margin-bottom:6px; filter:drop-shadow(0 0 20px rgba(47,182,196,.55)); }
+  .hero-title{ font-family:'Frank Ruhl Libre', serif; font-weight:900; text-align:center; font-size:clamp(30px, 8vw, 44px); line-height:1.15; margin:6px 0 4px; background:linear-gradient(160deg, var(--cream), var(--ember-light)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero-sub{ text-align:center; color:var(--muted); font-size:16px; margin-bottom:30px; }
+  .info-card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px 20px; margin-bottom:16px; }
+  .info-card p{ margin:0 0 12px; line-height:1.75; font-size:15.5px; color:var(--cream); }
+  .info-card p:last-child{ margin-bottom:0; }
+  .info-card .lock{ color:var(--good); font-weight:700; }
+  .scale-demo{ display:flex; gap:6px; margin:14px 0 6px; justify-content:center; }
+  .scale-demo div{ width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; background:var(--card); border:1px solid var(--line); color:var(--muted); }
+  .scale-demo div.hi{ background:linear-gradient(160deg,var(--ember-light),var(--ember)); color:#0B2A3D; border-color:var(--ember); }
+  .footer-note{ text-align:center; font-size:12.5px; color:var(--muted-dim); margin-top:18px; line-height:1.6; }
+  .thanks-wrap{ text-align:center; padding-top:4vh; }
+  .qr-box{ background:#FFFFFF; border-radius:18px; padding:14px; width:min(240px,70vw); aspect-ratio:1/1; margin:6px auto 10px; display:grid; place-items:center; color:#0B1524; font-size:14px; }
+  .qr-box svg{ width:100%; height:auto; display:block; }
+  .code-text{ font-family:'Assistant'; font-weight:800; font-size:30px; letter-spacing:.14em; direction:ltr; color:var(--ember-glow); margin:4px 0 14px; }
+  .err{ color:var(--bad); font-size:14.5px; line-height:1.6; margin:10px 0 14px; }
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:8px; }
+</style>
+</head>
+<body>
+<div class="sky" id="sky"></div>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+var GRADES = ["ז'", "ח'", "ט'", "י'", 'י"א', 'י"ב'];
+var GENDERS = ['זכר', 'נקבה', 'אחר'];
+var SCALE_LOW = 'בכלל לא מסכים/ה';
+var SCALE_HIGH = 'מסכים/ה במידה רבה מאוד';
+
+var CATEGORIES = [
+  { key: 'belonging', label: 'שייכות', items: [
+    ['יש לי חבר/ה טוב/ה ביישוב', 'scale'],
+    ['יש לי רק חברים שגורמים לי להיות גרסה יותר טובה של עצמי', 'scale'],
+    ['אני מרגיש שייך לקבוצה', 'scale'],
+    ['לנוער ביישוב אכפת ממני באופן אישי', 'scale'],
+    ['יש לי מגוון מספק של אפשרויות לפעילויות אחרי הלימודים', 'scale'],
+    ['יש לי מקום לבטא את עצמי ומה שחשוב לי', 'scale'],
+    ['אני גאה להיות חלק מהיישוב שבו אני גדל', 'scale'],
+    ['אני גאה להיות צפוני בתקופה הזאת', 'scale']
+  ]},
+  { key: 'meaning', label: 'משמעות', items: [
+    ['אני מבין למה חשוב שאני אשאר לגור בצפון', 'scale'],
+    ['אני מרגיש שרואים את הטוב שאני עושה לאחרים', 'scale'],
+    ['יש תפקידים שאני יכול לקחת על עצמי ומעניין אותי לעשות', 'scale'],
+    ['אני עושה אחרי צהריים דברים שנותנים לי משמעות', 'scale'],
+    ['אני מרגיש שכשאני מגיע לפעילות, אני תורם לקבוצה', 'scale']
+  ]},
+  { key: 'agency', label: 'תחושת מסוגלות', items: [
+    ['אני מרגיש שאני יכול לשתף את התחושות והמחשבות שלי ולהשפיע על המציאות', 'scale'],
+    ['כשאני רוצה משהו, אני יודע מה לעשות כדי להגיע לשם', 'scale'],
+    ['החברים שלי ואני יכולים לשנות דברים שקורים ביישוב', 'scale'],
+    ['משתפים אותי כשרוצים לקבל החלטות על החיים שלי', 'scale'],
+    ['אני יכול לשנות תכונות והרגלים שיש לי', 'scale'],
+    ['בפעם האחרונה שנכשלתי במשהו, לא וויתרתי וניסיתי שוב', 'scale'],
+    ['אני יודע לזהות מה הכוחות שלי', 'scale'],
+    ['כשאני מתלבט, אני יודע להגיע להחלטות שטובות לי', 'scale']
+  ]},
+  { key: 'infra', label: 'תשתית ליווי', items: [
+    ['אני מקבל משוב גם על המאמץ וההתקדמות שלי, ולא רק על התוצאות', 'scale'],
+    ['אנשים עוזרים לי לזהות את הכוחות שלי', 'scale'],
+    ['מעודדים את הנוער ביישוב להציע יוזמות ועוזרים לקדם אותן', 'scale']
+  ]},
+  { key: 'trust', label: 'קשר של אמון', items: [
+    ['למדריך שלי אכפת ממני באופן אישי', 'scale'],
+    ['אני מרגיש בנוח להתייעץ עם המדריך שלי ואני יודע שהוא לא ישפוט אותי', 'scale'],
+    ['המדריך שלי מאמין בי וביכולת שלי להצליח', 'scale'],
+    ['ברגע אמת, המדריך שלי עוזר לי להתמודד עם מה שעובר עליי', 'scale'],
+    ['כשקורה לנוער משהו, אני יודע שיש מבוגר שמטפל בזה ברצינות', 'scale'],
+    ['אני יכול לנקוב בשם מבוגר לפנות אליו כשיש לי בעיה', 'yesno']
+  ]},
+  { key: 'safety', label: 'מוגנות', items: [
+    ['גם כשהלמידה מתקיימת מרחוק, חשוב לי להיות נוכח בבית הספר', 'scale'],
+    ['בשנה האחרונה הייתי מודאג לגבי ההתמודדות הנפשית של חלק מחבריי', 'scale'],
+    ['אני מכיר הרבה מבני גילי שנמנעים מאינטראקציה חברתית', 'scale'],
+    ['בשנה האחרונה התרבו מקרי האלימות של הנוער באזור שלנו', 'scale'],
+    ['אני מרגיש שאני חי בסביבה בטוחה ומוגנת', 'scale'],
+    ['יש לי מרחב מוגן נגיש וקרוב לביתי', 'yesno']
+  ]},
+  { key: 'future', label: 'תמונת עתיד', items: [
+    ['אני מאמין שיהיו לי חיים טובים בעתיד', 'scale'],
+    ['המלחמה השפיעה על העתיד שחשבתי שיהיה לי בחיים הבוגרים', 'scale', 'השפיעה לרעה', 'השפיעה לטובה'],
+    ['יש לי חלומות על מה אני אעשה כשאני אהיה גדול', 'scale'],
+    ['אני עושה את הבחירות החשובות כדי לקדם את החיים הבוגרים שלי', 'scale'],
+    ['אני מזהה אפשרויות שיש לי כדי להצליח בחיים הבוגרים', 'scale'],
+    ['אני חושב על היעדים והצעדים שאני צריך לעשות בשנה הקרובה', 'scale'],
+    ['אני מאמין שהעתיד שלי יושפע מפעולות והחלטות שאני עושה בדרך', 'scale'],
+    ['יש מבוגר שמדבר איתי על החלומות והשאיפות שלי', 'yesno']
+  ]}
+];
+const SURVEY = { grades: GRADES, genders: GENDERS, low: SCALE_LOW, high: SCALE_HIGH, categories: CATEGORIES,
+  scanUrl: new URL('scan.html?v=', location.href).href, apiUrl: 'https://script.google.com/macros/s/AKfycbw5iJZODBREeKNrQMWQ_qtVJVOiyUX_NkOOur80SfCfp9HJyUQobsoHrNEBxH6QzEclAA/exec' };
+
+const STEPS = [{kind:"intro"},
+  {kind:"demo", field:"settlement", label:"מאיזה יישוב את/ה?"},
+  {kind:"demo", field:"grade", label:"באיזו כיתה את/ה?"},
+  {kind:"demo", field:"gender", label:"מגדר"}];
+SURVEY.categories.forEach(cat => {
+  cat.items.forEach(it => {
+    STEPS.push({kind:"q", cat:cat.key, catLabel:cat.label, flame:"✨", q:it[0], type:it[1], low:it[2], high:it[3]});
+  });
+});
+STEPS.push({kind:"thanks"});
+
+let stepIndex = 0;
+let answers = {};
+let submitting = false;
+let submitError = false;
+const STREAK_THRESHOLD = 5;
+let scaleStreakValue = null, scaleStreakCount = 0, pendingAdvanceTimer = null;
+
+const root = document.getElementById('root');
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function render(){
+  const s = STEPS[stepIndex];
+  if(!s) return;
+  if(s.kind === "intro") return renderIntro();
+  if(s.kind === "thanks") return renderThanks();
+  return renderQuestion(s);
+}
+
+function progressHTML(){
+  const qSteps = STEPS.map((s,i)=>({s,i})).filter(x=>x.s.kind==="q"||x.s.kind==="demo");
+  const currentPos = qSteps.findIndex(x=>x.i===stepIndex);
+  return '<div class="progress-shell">' + qSteps.map((x,pos)=>{
+    let cls = 'ember-dot';
+    if(pos < currentPos) cls += ' lit';
+    if(pos === currentPos) cls += ' current';
+    return '<div class="' + cls + '"></div>';
+  }).join('') + '</div>';
+}
+
+function wrapShell(inner){
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="top-row"><button class="back-btn" id="backBtn" ' + (stepIndex<=1||submitting?'disabled':'') + '>→ חזרה</button><div></div></div>' +
+    progressHTML() +
+    '<div class="stage"><div class="card">' + inner + '</div></div></div>';
+  const back = document.getElementById('backBtn');
+  if(back) back.onclick = ()=>{ if(stepIndex>1 && !submitting){ clearTimeout(pendingAdvanceTimer); stepIndex--; scaleStreakValue=null; scaleStreakCount=0; render(); } };
+}
+
+function renderIntro(){
+  root.innerHTML = `<div class="wrap"><div class="stage"><div class="card">
+    <div class="hero-flame">✨</div>
+    <div class="hero-title">קולות הנוער</div>
+    <div class="hero-sub">תוכנית משיבים · מרחב הצפון</div>
+    <div class="info-card">
+      <p style="font-weight:700;">הנחיות למילוי שאלון דיגיטלי בנושא: "קולות הנוער"</p>
+      <p>במיוחד בתקופה הנוכחית, חשוב לנו לשאול כמה שאלות שיעזרו לנו להשמיע את הקולות של הנוער ביישובי הצפון. כל קול הוא חשוב ולכן חשוב שתמלא/י את השאלון בצורה כנה ואמיתית.</p>
+      <p><span class="lock">🔒</span> השאלון הוא אנונימי ולא יהיה אפשר לזהות מי מילא אותו, לכן תרגיש/י חופשי למלא את האמת שלך.</p>
+      <p>השאלות בשאלון יעסקו בנושאים הבאים: תחושת השייכות והמשמעות שלך, המסוגלות, האמון והמוגנות שלך ואיך את/ה רואה את העתיד שלך.</p>
+      <p>רוב השאלות בנויות בסולם של 0-5 או שאלות של כן/לא.</p>
+      <p>אם את/ה מסכים/ה במידה רבה מאוד עם המשפט = למלא 5</p>
+      <p>אם את/ה בכלל לא מסכים/ה = למלא 0</p>
+      <div class="scale-demo"><div>0</div><div>1</div><div>2</div><div>3</div><div>4</div><div class="hi">5</div></div>
+      <p>לא חייבים למלא רק 0 או 5, אפשר לכתוב גם 1, 2, 3, 4 לפי מה שהכי מתאים למה שאת/ה מרגיש/ה.</p>
+      <p style="font-size:13px; color:var(--muted-dim); margin-top:10px;">*השאלון מנוסח בלשון זכר, אבל פונה לכלל המינים ומגדרים.</p>
+    </div>
+    <button class="next-btn" id="startBtn">בוא/י נתחיל ✨</button>
+    <div class="footer-note">לוקח בערך 5–7 דקות. אפשר לחזור אחורה בכל שלב.<br>בסוף תקבלו קוד אישי להמבורגר בהופעה 🍔</div>
+  </div></div></div>`;
+  document.getElementById('startBtn').onclick = ()=>{ stepIndex = 1; render(); };
+}
+
+function renderQuestion(s){
+  const val = answers[stepIndex];
+  let inner = '';
+  const isLast = stepIndex === STEPS.length-2;
+
+  if(s.kind === "demo"){
+    inner += '<div class="eyebrow"><span class="flame">📍</span> קצת עלייך</div><h1 class="question">' + s.label + '</h1>';
+    if(s.field === "settlement"){
+      inner += '<input type="text" class="text-input" id="settlementInput" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="כתוב/כתבי את שם היישוב" value="' + (val ? escapeHtml(val) : '') + '">';
+      inner += '<button class="next-btn" id="nextBtn" ' + (val?'':'disabled') + '>המשך</button>';
+    } else {
+      const list = s.field === "grade" ? GRADES : GENDERS;
+      inner += '<div class="choice-grid ' + (s.field==="grade"?'cols2':'') + '">';
+      list.forEach(g=>{
+        inner += '<button class="choice-btn ' + (val===g?'selected':'') + '" data-val="' + escapeHtml(g) + '"' + (s.field==="grade"?' style="text-align:center"':'') + '>' + escapeHtml(g) + '</button>';
+      });
+      inner += '</div>';
+    }
+  } else {
+    inner += '<div class="eyebrow"><span class="flame">' + s.flame + '</span> ' + escapeHtml(s.catLabel) + '</div><h1 class="question">' + escapeHtml(s.q) + '</h1>';
+    if(s.type === "scale"){
+      inner += '<div class="scale-row">';
+      for(let i=0;i<=5;i++) inner += '<button class="scale-btn ' + (val===i?'selected':'') + '" data-val="' + i + '">' + i + '</button>';
+      inner += '</div><div class="scale-labels"><span>' + escapeHtml(s.low || SCALE_LOW) + '</span><span>' + escapeHtml(s.high || SCALE_HIGH) + '</span></div>';
+    } else {
+      inner += '<div class="yesno-row"><button class="yn-btn ' + (val==='כן'?'selected':'') + '" data-val="כן">כן</button><button class="yn-btn ' + (val==='לא'?'selected':'') + '" data-val="לא">לא</button></div>';
+    }
+    if(isLast && submitting) inner += '<button class="next-btn" disabled>שולח...</button>';
+    if(isLast && submitError && !submitting){
+      inner += '<p class="err">התשובות לא נשלחו. כנראה אין חיבור לאינטרנט. התשובות שלך עדיין כאן, אפשר לנסות שוב.</p><button class="next-btn" id="retryBtn">לשלוח שוב</button>';
+    }
+  }
+
+  wrapShell(inner);
+
+  root.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.onclick = ()=>{ answers[stepIndex] = btn.dataset.val; goNext(); };
+  });
+  const si = document.getElementById('settlementInput');
+  if(si){
+    si.oninput = ()=>{ answers[stepIndex] = si.value.trim(); document.getElementById('nextBtn').disabled = !answers[stepIndex]; };
+    si.addEventListener('keydown', e=>{ if(e.key==='Enter' && answers[stepIndex]) goNext(); });
+    setTimeout(()=>si.focus(), 50);
+  }
+  root.querySelectorAll('.scale-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      if(submitting) return;
+      const v = parseInt(btn.dataset.val,10);
+      answers[stepIndex] = v;
+      root.querySelectorAll('.scale-btn').forEach(b=>b.classList.toggle('selected', b===btn));
+      let showNudge = false;
+      if(v === scaleStreakValue) scaleStreakCount++; else { scaleStreakValue = v; scaleStreakCount = 1; }
+      if(scaleStreakCount >= STREAK_THRESHOLD){ showNudge = true; scaleStreakCount = 0; scaleStreakValue = null; }
+      const stepAtClick = stepIndex;
+      clearTimeout(pendingAdvanceTimer);
+      if(showNudge){
+        const card = btn.closest('.card');
+        const banner = document.createElement('div');
+        banner.className = 'nudge-banner';
+        banner.innerHTML = '<span class="nudge-icon">💬</span><span>שמנו לב שסימנת את אותה הספרה כמה שאלות ברצף. זה בסדר, רק רצינו להפנות את תשומת ליבך ששימוש במנעד רחב יותר של ספרות יאפשר לנו ללמוד טוב יותר על החוויה שלך ושל הנוער בצפון ככלל.</span>';
+        card.appendChild(banner);
+        requestAnimationFrame(()=>banner.classList.add('show'));
+        pendingAdvanceTimer = setTimeout(()=>{ if(stepIndex===stepAtClick) goNext(); }, 6000);
+      } else {
+        pendingAdvanceTimer = setTimeout(()=>{ if(stepIndex===stepAtClick) goNext(); }, 260);
+      }
+    };
+  });
+  root.querySelectorAll('.yn-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      if(submitting) return;
+      answers[stepIndex] = btn.dataset.val;
+      root.querySelectorAll('.yn-btn').forEach(b=>b.classList.toggle('selected', b===btn));
+      const stepAtClick = stepIndex;
+      clearTimeout(pendingAdvanceTimer);
+      pendingAdvanceTimer = setTimeout(()=>{ if(stepIndex===stepAtClick) goNext(); }, 260);
+    };
+  });
+  const nb = document.getElementById('nextBtn');
+  if(nb) nb.onclick = ()=> goNext();
+  const rb = document.getElementById('retryBtn');
+  if(rb) rb.onclick = ()=> doSubmit();
+}
+
+function goNext(){
+  if(stepIndex === STEPS.length-2){ doSubmit(); return; }
+  stepIndex++;
+  render();
+}
+
+function collectAnswers(){
+  const out = [];
+  STEPS.forEach((s,i)=>{ if(s.kind==="demo"||s.kind==="q") out.push(answers[i] === undefined ? null : answers[i]); });
+  return out;
+}
+
+function doSubmit(){
+  if(submitting) return;
+  submitting = true; submitError = false;
+  render();
+  // fetch without cookies: works on phones signed into several Google accounts, where google.script.run fails.
+  fetch(SURVEY.apiUrl, { method: 'POST', credentials: 'omit', redirect: 'follow',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({fn: 'submitResponse', args: [{answers: collectAnswers()}]}) })
+    .then(r => r.json())
+    .then(r => { if(!r.ok) throw new Error('server'); submitting = false; stepIndex = STEPS.length-1; render(); })
+    .catch(() => { submitting = false; submitError = true; render(); });
+}
+
+/* Burger code: created on this phone only, never sent with the answers. */
+const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function makeCode(){
+  const a = new Uint32Array(5); crypto.getRandomValues(a);
+  let c = "", s = 7;
+  for(let i=0;i<5;i++){ const k = a[i] % 32; c += ALPH[k]; s += (i+3)*k; }
+  return c + ALPH[s % 32];
+}
+function validCode(c){
+  if(!c || c.length !== 6) return false;
+  let s = 7;
+  for(let i=0;i<5;i++){ const k = ALPH.indexOf(c[i]); if(k<0) return false; s += (i+3)*k; }
+  return ALPH[s % 32] === c[5];
+}
+function burgerCode(){
+  let code = null;
+  try { code = localStorage.getItem("burgerCode"); } catch(e) {}
+  if(!validCode(code)){ code = makeCode(); try { localStorage.setItem("burgerCode", code); } catch(e) {} }
+  return code;
+}
+
+function renderThanks(){
+  const code = burgerCode();
+  root.innerHTML = `<div class="wrap"><div class="thanks-wrap card">
+    <div class="hero-flame">✨</div>
+    <h1 class="hero-title" style="font-size:28px;">תודה שהקדשת קשב וזמן למענה על השאלון</h1>
+    <div class="info-card" style="margin-top:18px;">
+      <p style="font-weight:800; font-size:18px; text-align:center;">הקוד שלך להמבורגר 🍔</p>
+      <div class="qr-box" id="qrBox" role="img" aria-label="קוד QR אישי להמבורגר"></div>
+      <div class="code-text" id="codeText"></div>
+      <p style="text-align:center;">צלמו את המסך עכשיו. בהופעה ב-7.12 מראים אותו למדריכים ליד הפודטראק ומקבלים שובר להמבורגר.</p>
+      <p style="text-align:center; font-size:13px; color:var(--muted);">הקוד לא קשור לתשובות שלך, ואף אחד לא יכול לדעת מה ענית. 70 המבורגרים מחכים לראשונים שיגיעו.</p>
+    </div>
+  </div></div>`;
+  document.getElementById('codeText').textContent = code.slice(0,3) + "-" + code.slice(3);
+  const box = document.getElementById('qrBox');
+  if(typeof qrcode === "function"){
+    const qr = qrcode(0, "M"); qr.addData(SURVEY.scanUrl + code); qr.make();
+    box.innerHTML = qr.createSvgTag({cellSize:8, margin:0, scalable:true});
+  } else {
+    box.textContent = "ה-QR לא נטען. מראים למדריכים את הקוד שמתחת.";
+  }
+}
+
+(function initStars(){
+  const sky = document.getElementById('sky');
+  let html = '';
+  for(let i=0;i<60;i++){
+    const size = Math.random()*2 + 1;
+    html += '<div class="star" style="width:' + size + 'px;height:' + size + 'px;top:' + (Math.random()*100) + '%;left:' + (Math.random()*100) + '%;animation-delay:' + (Math.random()*4) + 's;"></div>';
+  }
+  sky.innerHTML = html;
+})();
+
+render();
+</script>
+</body>
+</html>
