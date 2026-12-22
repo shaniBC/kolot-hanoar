@@ -91,6 +91,8 @@
 
 <script>
 var GRADES = ["ז'", "ח'", "ט'", "י'", 'י"א', 'י"ב'];
+// Only these communities can fill in the survey (the server checks the same list).
+var COMMUNITIES = ['דובב', 'אביבים', 'ספסופה', 'עלמה', 'דלתון', 'לבנים'];
 var GENDERS = ['זכר', 'נקבה', 'אחר'];
 var SCALE_LOW = 'בכלל לא מסכים/ה';
 var SCALE_HIGH = 'מסכים/ה במידה רבה מאוד';
@@ -159,7 +161,7 @@ const SURVEY = { grades: GRADES, genders: GENDERS, low: SCALE_LOW, high: SCALE_H
   apiUrl: 'https://script.google.com/macros/s/AKfycbyVz5ZSlsComUw94lk1l3o8xVTRumdBh8RO3wSCQiIY3mU1CEXGPI1El3PhRg5qqgn6/exec' };
 
 const STEPS = [{kind:"intro"},
-  {kind:"demo", field:"settlement", label:"מאיזה יישוב את/ה?"},
+  {kind:"demo", field:"settlement", label:"מאיזו קהילה את/ה?"},
   {kind:"demo", field:"grade", label:"באיזו כיתה את/ה?"},
   {kind:"demo", field:"gender", label:"מגדר"}];
 SURVEY.categories.forEach(cat => {
@@ -240,16 +242,14 @@ function renderQuestion(s){
 
   if(s.kind === "demo"){
     inner += '<div class="eyebrow"><span class="flame">📍</span> קצת עלייך</div><h1 class="question">' + s.label + '</h1>';
-    if(s.field === "settlement"){
-      inner += '<input type="text" class="text-input" id="settlementInput" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="כתוב/כתבי את שם היישוב" value="' + (val ? escapeHtml(val) : '') + '">';
-      inner += '<button class="next-btn" id="nextBtn" ' + (val?'':'disabled') + '>המשך</button>';
-    } else {
-      const list = s.field === "grade" ? GRADES : GENDERS;
-      inner += '<div class="choice-grid ' + (s.field==="grade"?'cols2':'') + '">';
+    {
+      const list = s.field === "settlement" ? COMMUNITIES : s.field === "grade" ? GRADES : GENDERS;
+      inner += '<div class="choice-grid ' + (s.field!=="gender"?'cols2':'') + '">';
       list.forEach(g=>{
-        inner += '<button class="choice-btn ' + (val===g?'selected':'') + '" data-val="' + escapeHtml(g) + '"' + (s.field==="grade"?' style="text-align:center"':'') + '>' + escapeHtml(g) + '</button>';
+        inner += '<button class="choice-btn ' + (val===g?'selected':'') + '" data-val="' + escapeHtml(g) + '"' + (s.field!=="gender"?' style="text-align:center"':'') + '>' + escapeHtml(g) + '</button>';
       });
       inner += '</div>';
+      if(s.field === "settlement") inner += '<div class="footer-note" style="font-size:15px; color:var(--cream)">הסקר פתוח כרגע רק לבני הנוער מהקהילות שברשימה.<br>הקהילה שלך לא מופיעה? אי אפשר למלא את הסקר. תודה שרצית להשתתף!</div>';
     }
   } else {
     inner += '<div class="eyebrow"><span class="flame">' + s.flame + '</span> ' + escapeHtml(s.catLabel) + '</div><h1 class="question">' + escapeHtml(s.q) + '</h1>';
