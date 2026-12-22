@@ -173,6 +173,8 @@ STEPS.push({kind:"thanks"});
 
 let stepIndex = 0;
 let answers = {};
+// Community already chosen on the landing page (#k=name): only a name from the list counts.
+try { const k = decodeURIComponent((location.hash.match(/^#k=(.+)$/) || [])[1] || ''); if(COMMUNITIES.includes(k)) answers[1] = k; } catch(e) {}
 let submitting = false;
 let submitError = false;
 const STREAK_THRESHOLD = 5;
@@ -232,7 +234,7 @@ function renderIntro(){
     <button class="next-btn" id="startBtn">בוא/י נתחיל ✨</button>
     <div class="footer-note">לוקח בערך 5–7 דקות. אפשר לחזור אחורה בכל שלב.<br>אתם ממלאים את הסקר, ואנחנו מפנקים בפיצות לכל בני הנוער במושב 🍕</div>
   </div></div></div>`;
-  document.getElementById('startBtn').onclick = ()=>{ stepIndex = 1; render(); };
+  document.getElementById('startBtn').onclick = ()=>{ stepIndex = answers[1] ? 2 : 1; render(); };
 }
 
 function renderQuestion(s){
